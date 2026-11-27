@@ -1,0 +1,22 @@
+# systemd service for the API: starts on boot and restarts if it crashes.
+# Logs: journalctl -u inversiones-api -f
+[Unit]
+Description=Inversiones Wilson Gomez API
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=inversiones
+WorkingDirectory=/opt/inversiones/backend
+# .env in WorkingDirectory is read by the app (dotenv).
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=5
+# Graceful shutdown in server.js waits up to 10 s.
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
