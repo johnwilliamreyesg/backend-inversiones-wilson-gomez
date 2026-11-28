@@ -20,11 +20,12 @@ La guía paso a paso para el usuario está en el PDF "Como publicar la app en el
   - por eso el frontend usa `VITE_API_URL=/api` y no hace falta CORS.
 - **Carpetas:**
   - código en `/opt/inversiones/{backend,frontend}`;
-  - fotos en un bucket **privado** de Cloudflare R2 (`STORAGE_DRIVER=r2`). Se ven con enlaces firmados que caducan. `/var/lib/inversiones/storage` solo se usa si se cambia a `local`;
+  - fotos, por ahora, en el disco: `/var/lib/inversiones/storage` (`STORAGE_DRIVER=local`). Entran en la copia nocturna;
+  - **Cloudflare R2 queda pendiente** de que el cliente lo apruebe. Para pasarse: llenar `R2_*` en el `.env`, poner `STORAGE_DRIVER=r2`, subir las fotos que ya existan al bucket con las mismas llaves (falta el script de traslado), reiniciar y correr `check-r2.sh`;
   - copias en `/var/backups/inversiones`.
 - **Base de datos:** PostgreSQL en el mismo servidor, que solo acepta conexiones desde el propio equipo (localhost). Usuario y base: `inversiones` / `loan_management`.
 - **El archivo `.env`:**
-  - lo genera `setup-server.sh` con `DB_PASSWORD` y `JWT_SECRET` al azar, más los datos de R2 que pide al comenzar. Tiene permisos `600`;
+  - lo genera `setup-server.sh` con `DB_PASSWORD` y `JWT_SECRET` al azar, y deja los datos de R2 vacíos. Tiene permisos `600`;
   - la contraseña del administrador no se guarda ahí: se pasa al seed solo por variables de entorno.
 - **Firewall:** `ufw` solo deja entrar por SSH, el 80 y el 443. Además corre fail2ban para SSH.
 

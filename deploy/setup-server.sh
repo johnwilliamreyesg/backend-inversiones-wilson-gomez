@@ -13,7 +13,7 @@ main() {
   [ -f "$env_file" ] || first_install=true
 
   # Asked first, so the rest runs without stopping.
-  if $first_install; then ask_admin; ask_r2; fi
+  if $first_install; then ask_admin; fi
 
   step "Zona horaria: America/Bogota"
   timedatectl set-timezone America/Bogota
@@ -83,9 +83,6 @@ main() {
   step "Comprobando la API"
   wait_for_api
 
-  step "Comprobando Cloudflare R2 (fotos)"
-  bash "$DEPLOY_DIR/check-r2.sh" || echo "Corrija el .env (nano $env_file), reinicie con: systemctl restart $SERVICE_NAME, y pruebe de nuevo: bash $DEPLOY_DIR/check-r2.sh"
-
   printf '\n\033[1;32mListo.\033[0m Falta el HTTPS (paso siguiente de la guía):\n'
   echo "  certbot --nginx -d $DOMAIN -d www.$DOMAIN"
 }
@@ -103,27 +100,6 @@ ask_admin() {
     else break; fi
   done
   export ADMIN_FULL_NAME ADMIN_EMAIL ADMIN_PASSWORD
-}
-
-# Client photos go to a private Cloudflare R2 bucket (see the guide to create it).
-ask_r2() {
-  step "Datos de Cloudflare R2 (fotos de los clientes)"
-  echo "Están en el panel de Cloudflare > R2 (ver la guía)."
-  R2_ACCOUNT_ID="$(ask_required "Account ID: ")"
-  R2_BUCKET="$(ask_required "Nombre del bucket: ")"
-  R2_ACCESS_KEY_ID="$(ask_required "Access Key ID: ")"
-  R2_SECRET_ACCESS_KEY="$(ask_required "Secret Access Key (no se ve al escribir): " -s)"
-}
-
-# Prompts until the answer is not empty. Pass -s to hide what is typed.
-ask_required() {
-  local prompt="$1" hidden="${2:-}" value=""
-  while [ -z "$value" ]; do
-    read -r $hidden -p "$prompt" value
-    [ -n "$hidden" ] && echo >&2
-    value="$(echo "$value" | tr -d '[:space:]')"
-  done
-  echo "$value"
 }
 
 create_database_and_env() {
@@ -157,15 +133,17 @@ DB_PASSWORD=$db_password
 DB_SSL=false
 JWT_SECRET=$jwt_secret
 JWT_EXPIRES_IN=12h
-STORAGE_DRIVER=r2
+# Photos on this server's disk for now. Cloudflare R2 is pending the
+# client's approval: fill R2_*, set STORAGE_DRIVER=r2 and move the
+# existing photos (see deploy/README.md).
+STORAGE_DRIVER=local
 SIGNED_URL_TTL_SECONDS=3600
-R2_ACCOUNT_ID=$R2_ACCOUNT_ID
-R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID
-R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
-R2_BUCKET=$R2_BUCKET
-# Only used if STORAGE_DRIVER=local (photos on this server's disk).
 LOCAL_STORAGE_DIR=$STORAGE_DIR
 PUBLIC_API_URL=https://$DOMAIN
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=
 EOF
   )
   chown "$APP_USER:$APP_USER" "$env_file"
